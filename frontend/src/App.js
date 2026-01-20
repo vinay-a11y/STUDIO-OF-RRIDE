@@ -1,53 +1,78 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import axios from 'axios';
+import '@/App.css';
+import { AuthProvider, useAuth, API } from './context/AuthContext';
+import { BikeProvider } from './context/BikeContext';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import Home from './pages/Home';
+import Products from './pages/Products';
+import ProductDetail from './pages/ProductDetail';
+import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
+import Orders from './pages/Orders';
+import Login from './pages/Login';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+function AppContent() {
+  const { token } = useAuth();
+  const [cartCount, setCartCount] = useState(0);
 
-const Home = () => {
-  const helloWorldApi = async () => {
+  useEffect(() => {
+    if (token) {
+      fetchCartCount();
+    }
+  }, [token]);
+
+  const fetchCartCount = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/cart`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const count = response.data.items.reduce((sum, item) => sum + item.quantity, 0);
+      setCartCount(count);
+    } catch (error) {
+      console.error('Failed to fetch cart count:', error);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="App min-h-screen bg-black">
+      <Navbar cartCount={cartCount} />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/products" element={<Products />} />
+        <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/login" element={<Login />} />
+      </Routes>
+      <Footer />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: '#27272A',
+            color: '#FAFAFA',
+            border: '1px solid #3F3F46'
+          }
+        }}
+      />
     </div>
   );
-};
+}
 
 function App() {
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <BikeProvider>
+          <AppContent />
+        </BikeProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
